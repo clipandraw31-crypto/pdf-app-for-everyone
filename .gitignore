@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+folium-notes/target/
+folium-notes/folium-data/
+*.db
+*.db-shm
+*.db-wal

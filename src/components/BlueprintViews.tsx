@@ -496,8 +496,9 @@ export function ScaffoldView({ onNextStage, onNotify }: NavProps) {
     }
   };
 
-  const groups: { key: 'root' | 'core' | 'state' | 'services' | 'ui'; label: string }[] = [
+  const groups: { key: 'root' | 'release' | 'core' | 'state' | 'services' | 'ui'; label: string }[] = [
     { key: 'root', label: 'Manifest' },
+    { key: 'release', label: 'GitHub / Release' },
     { key: 'core', label: 'Core' },
     { key: 'state', label: 'src/state' },
     { key: 'services', label: 'src/services' },

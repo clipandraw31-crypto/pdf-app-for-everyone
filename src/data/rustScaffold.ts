@@ -1,6 +1,6 @@
 export interface ScaffoldFile {
   path: string;
-  group: 'root' | 'core' | 'state' | 'services' | 'ui';
+  group: 'root' | 'release' | 'core' | 'state' | 'services' | 'ui';
   language: string;
   summary: string;
   code: string;
@@ -1459,6 +1459,125 @@ pub fn show(ctx: &egui::Context, state: &mut AppState) {
 }
 `,
   },
+  {
+    path: '.github/workflows/release.yml',
+    group: 'release',
+    language: 'yaml',
+    summary: 'GitHub Actions workflow that automatically compiles Windows (.exe), Linux, and macOS binaries and uploads them to GitHub Releases.',
+    code: `name: Build Release Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build \${{ matrix.name }}
+    runs-on: \${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            bin: target/release/folium-notes.exe
+            asset: folium-notes-windows-x64.exe
+          - name: linux-x64
+            os: ubuntu-latest
+            bin: target/release/folium-notes
+            asset: folium-notes-linux-x64
+          - name: macos-arm64
+            os: macos-latest
+            bin: target/release/folium-notes
+            asset: folium-notes-macos-arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libgtk-3-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Stage release artifact
+        shell: bash
+        run: cp "\${{ matrix.bin }}" "\${{ matrix.asset }}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: \${{ matrix.asset }}
+          path: \${{ matrix.asset }}
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: \${{ matrix.asset }}
+`,
+  },
+  {
+    path: '.gitignore',
+    group: 'release',
+    language: 'text',
+    summary: 'Ignores Cargo build artifacts and local SQLite test databases before pushing to GitHub.',
+    code: `/target
+/folium-data
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+`,
+  },
+  {
+    path: 'README.md',
+    group: 'release',
+    language: 'markdown',
+    summary: 'Ready-to-publish GitHub README covering local build, features, and automatic .exe release builds.',
+    code: `# Folium Notes
+
+Offline-first, open-source note-taking app written in **pure Rust** using \`eframe/egui\` and bundled \`SQLite + FTS5\`.
+
+## Features
+- Create, edit, pin, lock, and delete notes
+- Folders and normalized tags with live filtering
+- Instant search across title, content, and tags
+- Light and dark themes
+- Debounced autosave to local SQLite
+- Content-addressed image & PDF attachments
+- Handwriting-ready vector stroke model
+
+## Run Locally
+\`\`\`bash
+cargo run
+\`\`\`
+
+## Build Windows \`.exe\` Automatically on GitHub
+1. Push this folder to a GitHub repository.
+2. Open the **Actions** tab and run **Build Release Binaries**, or push a version tag:
+   \`\`\`bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   \`\`\`
+3. Download \`folium-notes-windows-x64.exe\`, Linux, and macOS binaries from **Releases** (or the workflow **Artifacts** section).
+`,
+  },
 ];
 
 /**
@@ -1470,7 +1589,7 @@ export function buildScaffoldShellScript(): string {
 set -euo pipefail
 
 APP_DIR="\${1:-folium-notes}"
-mkdir -p "$APP_DIR/src/state" "$APP_DIR/src/services" "$APP_DIR/src/ui"
+mkdir -p "$APP_DIR/src/state" "$APP_DIR/src/services" "$APP_DIR/src/ui" "$APP_DIR/.github/workflows"
 cd "$APP_DIR"
 `;
 
