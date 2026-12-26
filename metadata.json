@@ -1,0 +1,6 @@
+{
+  "name": "Folium",
+  "description": "Offline-first desktop note-taking workspace and complete 4-stage pure Rust architecture blueprint, scaffold, and feature guide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
